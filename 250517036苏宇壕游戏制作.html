@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>王者网页版 - 带技能系统</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Microsoft YaHei", sans-serif;
+      background: #1a1a2e;
+      color: white;
+      overflow: hidden;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #hero-select {
+      background: rgba(0, 0, 0, 0.7);
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .hero-btn {
+      margin: 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+      background: #ff6b6b;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .hero-btn:hover {
+      background: #ff8e8e;
+    }
+
+    #battlefield {
+      display: none;
+      position: relative;
+      width: 800px;
+      height: 600px;
+      background: #2d5a27;
+      border: 2px solid #444;
+    }
+
+    #player {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      background: #4da6ff;
+      border-radius: 50%;
+      top: 280px;
+      left: 380px;
+      z-index: 5;
+    }
+
+    #minimap {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 100px;
+      height: 100px;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid #fff;
+    }
+
+    /* 控制按钮 */
+    #controls {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+    }
+
+    .control-btn {
+      width: 60px;
+      height: 60px;
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    /* 技能栏 */
+    #skill-bar {
+      position: absolute;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+    }
+
+    .skill-btn {
+      width: 60px;
+      height: 60px;
+      background: #ff6b35;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .skill-btn.cooldown::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      height: 100%;
+      transition: height 0.1s linear;
+    }
+
+    /* 特效层 */
+    #effects-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-container">
+  <!-- 英雄选择界面 -->
+  <div id="hero-select">
+    <h2>请选择你的英雄</h2>
+    <button class="hero-btn" onclick="startGame('战士')">战士</button>
+    <button class="hero-btn" onclick="startGame('法师')">法师</button>
+    <button class="hero-btn" onclick="startGame('射手')">射手</button>
+  </div>
+
+  <!-- 战斗场景 -->
+  <div id="battlefield">
+    <div id="player"></div>
+    <div id="minimap">小地图</div>
+
+    <!-- 特效渲染层 -->
+    <div id="effects-layer"></div>
+
+    <!-- 技能栏 -->
+    <div id="skill-bar">
+      <button class="skill-btn" id="skill1">🔥 火球</button>
+    </div>
+
+    <!-- 移动控制 -->
+    <div id="controls">
+      <button class="control-btn" id="up">↑</button><br>
+      <button class="control-btn" id="left">←</button>
+      <button class="control-btn" id="down">↓</button>
+      <button class="control-btn" id="right">→</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // === 游戏核心逻辑 ===
+  let playerX = 380;
+  let playerY = 280;
+  const step = 10;
+  const player = document.getElementById("player");
+
+  // === 游戏启动函数（确保在全局作用域） ===
+  function startGame(hero) {
+    document.getElementById("hero-select").style.display = "none";
+    document.getElementById("battlefield").style.display = "block";
+    document.title = `王者网页版 - ${hero}`;
+  }
+
+  // === 技能系统 ===
+  const skills = {
+    fireball: {
+      name: "火球术",
+      cooldown: 3000, // 3秒
+      lastUsed: 0,
+      cast: function() {
+        createFireballEffect(playerX + 20, playerY + 20);
+      }
+    }
+  };
+
+  // === 特效系统 ===
+  function createFireballEffect(x, y) {
+    const effect = document.createElement("div");
+    effect.style.position = "absolute";
+    effect.style.width = "20px";
+    effect.style.height = "20px";
+    effect.style.borderRadius = "50%";
+    effect.style.background = "radial-gradient(circle, #ff9a00, #ff3c00)";
+    effect.style.boxShadow = "0 0 15px #ff5722";
+    effect.style.left = x + "px";
+    effect.style.top = y + "px";
+    effect.style.zIndex = "10";
+
+    document.getElementById("effects-layer").appendChild(effect);
+
+    // 火球飞行参数
+    let posX = x;
+    let posY = y;
+    const speedX = 6;
+    const speedY = -4;
+    const duration = 1500; // 1.5秒后消失
+    const startTime = Date.now();
+
+    const animate = () => {
+      const elapsed = Date.now() - startTime;
+      if (elapsed > duration) {
+        effect.remove();
+        return;
+      }
+
+      posX += speedX;
+      posY += speedY;
+      effect.style.left = posX + "px";
+      effect.style.top = posY + "px";
+
+      requestAnimationFrame(animate);
+    };
+
+    requestAnimationFrame(animate);
+  }
+
+  // === 页面加载完成后初始化事件 ===
+  document.addEventListener("DOMContentLoaded", () => {
+    // 技能按钮事件
+    document.getElementById("skill1").addEventListener("click", () => useSkill("fireball"));
+
+    // 移动控制事件
+    document.getElementById("up").addEventListener("click", () => movePlayer(0, -step));
+    document.getElementById("down").addEventListener("click", () => movePlayer(0, step));
+    document.getElementById("left").addEventListener("click", () => movePlayer(-step, 0));
+    document.getElementById("right").addEventListener("click", () => movePlayer(step, 0));
+
+    // 键盘支持
+    window.addEventListener("keydown", (e) => {
+      switch(e.key) {
+        case "ArrowUp": movePlayer(0, -step); break;
+        case "ArrowDown": movePlayer(0, step); break;
+        case "ArrowLeft": movePlayer(-step, 0); break;
+        case "ArrowRight": movePlayer(step, 0); break;
+        case "q":
+        case "Q": useSkill("fireball"); break;
+      }
+    });
+  });
+
+  // === 移动与技能辅助函数 ===
+  function movePlayer(dx, dy) {
+    playerX += dx;
+    playerY += dy;
+
+    // 边界限制
+    playerX = Math.max(0, Math.min(playerX, 800 - 40));
+    playerY = Math.max(0, Math.min(playerY, 600 - 40));
+
+    player.style.left = playerX + "px";
+    player.style.top = playerY + "px";
+  }
+
+  function useSkill(skillKey) {
+    const now = Date.now();
+    const skill = skills[skillKey];
+    if (now - skill.lastUsed < skill.cooldown) {
+      // 可选：显示冷却提示（这里简化为无操作）
+      return;
+    }
+
+    skill.lastUsed = now;
+    skill.cast();
+
+    // 冷却视觉反馈
+    const btn = document.getElementById("skill1");
+    btn.classList.add("cooldown");
+    const fill = document.createElement("div");
+    fill.style.position = "absolute";
+    fill.style.bottom = "0";
+    fill.style.left = "0";
+    fill.style.width = "100%";
+    fill.style.background = "rgba(0,0,0,0.6)";
+    fill.style.height = "100%";
+    fill.style.transition = `height ${skill.cooldown}ms linear`;
+    btn.appendChild(fill);
+
+    setTimeout(() => {
+      fill.style.height = "0";
+      setTimeout(() => {
+        btn.classList.remove("cooldown");
+        fill.remove();
+      }, skill.cooldown);
+    }, 10);
+  }
+</script>
+
+</body>
+</html>
+
+
